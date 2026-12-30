@@ -1,0 +1,39 @@
+# Environments, caches and local tools
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage*
+htmlcov/
+.ruff_cache/
+.mypy_cache/
+.idea/
+.vscode/
+.DS_Store
+
+# Runtime output and private configuration
+.runtime/
+*.log
+.env
+.env.*
+*.sqlite*
+*.db
+*.pem
+*.key
+uploads/
+exports/
+photos/
+
+# Only the generated demo is versioned.
+*.[pP][nN][gG]
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[wW][eE][bB][pP]
+*.[hH][eE][iI][cC]
+*.csv
+!examples/fox.png
+!examples/fox-4.png
+!examples/fox-6.png
+!examples/fox-chart.png
+!examples/fox-chart.csv

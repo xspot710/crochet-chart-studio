@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>一格一針 · 圖片轉鉤針織圖</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" type="module"></script>
+</head>
+<body>
+<header class="masthead">
+  <a class="brand" href="/" aria-label="一格一針首頁"><span class="brand-mark" aria-hidden="true">▦</span><span>一格一針<small>PIXEL TO PATTERN</small></span></a>
+  <div class="local-badge"><span></span> 圖片只在本機處理</div>
+  <button class="quiet" id="helpButton">使用說明 <span aria-hidden="true">↗</span></button>
+</header>
+<main>
+  <div class="intro"><div><p class="eyebrow">YOUR NEXT HANDMADE STORY</p><h1>把喜歡的畫面，織進生活。</h1><p>從一張圖片開始，留下輪廓、整理色彩，變成每一針都清楚的圖案。</p></div>
+  <label class="upload-button" for="upload"><span aria-hidden="true">＋</span> 選擇你的圖片<input type="file" id="upload" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif"></label></div>
+  <div class="workspace">
+    <aside class="controls">
+      <form id="settings">
+        <section class="control-section">
+          <div class="section-title"><span class="step">01</span><h2>織圖大小</h2><span class="aside-label">一格 = 一針</span></div>
+          <div class="two-columns"><label>橫向針數<input id="width" type="number" value="40" min="4" max="200" step="1" required></label><label>縱向排數<input id="height" type="number" value="40" min="4" max="200" step="1" required></label></div>
+          <div class="field-row"><label for="fit">圖片比例</label><select id="fit"><option value="contain">完整保留・留白</option><option value="cover">置中裁切・填滿</option></select></div>
+          <div class="field-row"><label for="background">留白與透明背景</label><input type="color" id="background" value="#ffffff" aria-label="背景顏色"></div>
+          <div class="crop-actions"><button type="button" class="quiet small" id="cropButton">⌗ 自訂裁切範圍</button><button type="button" class="quiet small" id="clearCrop" hidden>清除裁切 ×</button></div>
+          <div class="background-section">
+            <label class="check"><input id="remove_background" type="checkbox"> 自動去背 <span class="aside-label">選用</span></label>
+            <p class="hint">先移除背景，再做色塊或輪廓簡化。全程本機運算，不需 AI、API key。</p>
+            <div id="backgroundControls" hidden>
+              <label class="method-label" for="background_method">去背方法</label>
+              <select id="background_method" class="method-select"><option value="grabcut">自動估計 + GrabCut 輪廓修整</option><option value="border">邊界連通 · 適合單純背景</option></select>
+              <label class="slider-label" for="background_tolerance">背景容許色差 <output id="background_toleranceValue">35</output></label>
+              <input id="background_tolerance" type="range" min="0" max="100" value="35">
+              <div class="range-hints"><span>較保守</span><span>較多顏色視為背景</span></div>
+              <p class="hint">從圖片邊緣估計背景。複雜背景或相似顏色可能誤判，可用筆刷修正。筆畫以裁切前原圖為準。</p>
+              <button type="button" class="quiet small" id="editBackground">✎ 保留／移除筆刷修正</button>
+              <p class="hint" id="backgroundStatus" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+        </section>
+        <section class="control-section">
+          <div class="section-title"><span class="step">02</span><h2>留下重要的細節</h2></div>
+          <div class="mode-list" role="group" aria-label="影像處理模式">
+            <button type="button" class="mode-card" data-mode="faithful" aria-pressed="false"><span class="mode-icon">▦</span><span><strong>忠實還原</strong><small>保留原圖明暗，直接轉為像素</small></span></button>
+            <button type="button" class="mode-card active" data-mode="simplified" aria-pressed="true"><span class="mode-icon">◒</span><span><strong>色塊簡化 <em>推薦</em></strong><small>依色數整理形狀，保留主要色塊</small></span></button>
+            <button type="button" class="mode-card" data-mode="outline" aria-pressed="false"><span class="mode-icon">◇</span><span><strong>黑白輪廓</strong><small>留下線條，做成白底黑線織圖</small></span></button>
+          </div>
+          <div id="simplifyControls">
+            <p class="hint" id="colorSimplifyHint">少色時會加強整理紋理與細碎區域，先形成色塊再轉成針目。</p>
+            <label class="slider-label" for="strength">紋理簡化 <output id="strengthValue">55</output></label>
+            <input id="strength" type="range" min="0" max="100" value="55"><div class="range-hints"><span>保留紋理</span><span>大色塊</span></div>
+            <label class="slider-label" for="min_region"><span id="cleanupLabel">小色塊門檻</span> <output id="min_regionValue">3 針</output></label>
+            <input id="min_region" type="range" min="0" max="20" value="3">
+            <p class="hint" id="cleanupHint">嘗試合併小於門檻的相鄰色塊；0 表示關閉。</p>
+            <label class="check" id="protectLabel"><input id="protect_details" type="checkbox" checked> 保留高對比小特徵<span title="選色時提高照片內局部對比特徵的權重，少色時輕度強化邊界；清理小色塊時參考照片對比，減少誤刪眼睛等特徵。也可能保留紋理。">ⓘ</span></label>
+          </div>
+          <div id="outlineControls" hidden>
+            <label class="method-label" for="outline_method">照片簡化方法</label>
+            <select id="outline_method" class="method-select">
+              <option value="legacy">原有方法 · 基準</option>
+              <option value="rolling">尺度簡化 · Rolling Guidance</option>
+              <option value="texture">紋理分離 · Bilateral Texture</option>
+              <option value="l0">明暗簡化 · L0</option>
+            </select>
+            <p class="hint" id="methodHint"></p>
+            <label class="slider-label" for="sensitivity">輪廓靈敏度 <output id="sensitivityValue">50</output></label>
+            <input id="sensitivity" type="range" min="0" max="100" value="50">
+            <div class="field-row"><label for="line_width">線條粗細</label><select id="line_width"><option value="1">1 針</option><option value="2">2 針</option><option value="3">3 針</option></select></div>
+            <button type="button" class="quiet small outline-compare-button" id="outlineCompareButton">比較 4 種輪廓方法 ↗</button>
+          </div>
+        </section>
+        <section class="control-section">
+          <div class="section-title"><span class="step">03</span><h2 id="colorsHeading">顏色數量</h2><output class="count-badge" id="colorsValue">6 色</output></div>
+          <label class="check yarn-toggle"><input type="checkbox" id="useOwnedColors"> 只用我有的線色</label>
+          <button type="button" class="quiet small" id="manageYarns">＋ 新增／管理我的線色</button>
+          <p class="hint" id="yarnSummary">尚未新增線色。可用選色器或 HEX 色碼輸入。</p>
+          <div id="yarnChips" class="yarn-chips" aria-label="目前可用的線色"></div>
+          <p class="hint yarn-storage-note" id="yarnStorageNote" hidden></p>
+          <input id="colors" type="range" min="2" max="24" value="6">
+          <div class="range-hints"><span>2 色</span><span id="colorsMax">24 色</span></div>
+          <p class="hint" id="colorHint">自動從圖片選色。生成後可點選下方色票，換成手邊的線色。</p>
+        </section>
+        <section class="control-section gauge-section">
+          <div class="section-title"><span class="step">04</span><h2>實際針目比例</h2><label class="switch"><input id="gauge_enabled" type="checkbox" aria-label="啟用實際針目比例"><span></span></label></div>
+          <p class="hint">量一下試織片，讓織出來的圓還是圓。</p>
+          <div id="gaugeControls" hidden>
+            <div class="gauge-line"><span>橫向</span><input id="horizontal_stitches" type="number" value="20" min="0.1" max="1000" step="any" required aria-label="橫向測量針數"><span>針 =</span><input id="horizontal_cm" type="number" value="10" min="0.1" max="1000" step="any" required aria-label="橫向測量公分"><span>cm</span></div>
+            <div class="gauge-line"><span>縱向</span><input id="vertical_stitches" type="number" value="20" min="0.1" max="1000" step="any" required aria-label="縱向測量排數"><span>排 =</span><input id="vertical_cm" type="number" value="10" min="0.1" max="1000" step="any" required aria-label="縱向測量公分"><span>cm</span></div>
+            <p class="hint">保持設定針數，依實際布面比例重新取樣。請切換「成品比例」查看效果。</p>
+          </div>
+        </section>
+      </form>
+      <button id="resetButton" class="quiet reset">↺ 重設所有設定</button>
+    </aside>
+    <div class="results">
+      <section class="preview-panel">
+        <div class="preview-header"><div><p class="eyebrow">PATTERN PREVIEW</p><h2>你的下一件作品 <span class="status-dot" id="statusDot"></span></h2></div><span class="dimension-chip" id="dimensionLabel">40 × 40</span></div>
+        <div class="preview-toolbar">
+          <div class="tabs" role="group" aria-label="預覽方式"><button class="active" data-view="chart" aria-pressed="true">方格織圖</button><button data-view="physical" aria-pressed="false">成品比例</button><button data-view="simplified" aria-pressed="false" id="simplifiedTab" hidden>簡化照片</button><button data-view="processed" aria-pressed="false" id="processedTab">簡化過程</button><button data-view="cutout" aria-pressed="false" id="cutoutTab" hidden>去背預覽</button><button data-view="source" aria-pressed="false">原圖</button></div>
+          <div class="display-options"><label><input type="checkbox" id="showGrid" checked>格線</label><label><input type="checkbox" id="showSymbols">色號</label></div>
+        </div>
+        <div class="preview-stage" id="dropZone">
+          <canvas id="chart" aria-label="鉤針織圖預覽"></canvas><img id="imagePreview" alt="圖片預覽" hidden>
+          <div class="loading" id="loading" hidden><span class="spinner"></span><span>正在整理色彩與輪廓…</span></div>
+          <div class="drop-message">放開圖片，開始製作織圖</div>
+        </div>
+        <div class="preview-caption"><span id="viewCaption">每一格是一針，粗線每 5 格標示。</span><span id="sourceName">狐狸示範圖</span></div>
+        <div class="cutout-actions" id="cutoutActions" hidden><span>棋盤格代表透明。織圖仍是完整矩形，去背處會填背景色並映射至線色。</span><button type="button" class="quiet small" id="downloadCutout">下載透明 PNG ↓</button></div>
+        <div id="error" role="alert" hidden></div>
+        <div class="stats" aria-live="polite"><div><strong id="statStitches">—</strong><span>總針數</span></div><div><strong id="statColors">—</strong><span>實際使用顏色</span></div><div><strong id="statChanges">—</strong><span title="逐列由左至右計算相鄰格的換色次數，不含列與列之間。">列內換色次數 ⓘ</span></div><div><strong id="statRegions">—</strong><span title="只有 1–2 針的同色色塊；以水平、垂直連接計算。">零碎色塊 ⓘ</span></div></div>
+      </section>
+      <section class="palette-panel">
+        <div class="panel-heading"><div><h2 id="paletteHeading">挑一組喜歡的線色</h2><p id="paletteDescription">點選色票調整顏色，織圖會自動更新。</p></div><button class="quiet small" id="autoPalette">↺ 恢復自動選色</button><button class="quiet small" id="editUsedYarns" hidden>管理我的線色 ↗</button></div>
+        <div class="swatches" id="swatches"></div>
+        <div class="palette-footer"><label for="paletteMode">換色方式</label><select id="paletteMode"><option value="replace">替換色塊・保持圖案位置</option><option value="remap">依指定線色・重新計算配色</option></select><span id="paletteNote">目前使用自動選色</span></div>
+      </section>
+      <section class="comparison-panel">
+        <div class="panel-heading"><div><h2>少一點細節，多一點辨識度。</h2><p>用相同針數比較三種模式，找到適合這張圖的處理方式。</p></div><button class="quiet small" id="compareButton">比較三種模式 ↗</button></div>
+        <button class="quiet small" id="compareColorsButton">比較 2／3／4／6 色 ↗</button>
+        <div id="comparison" class="comparison" hidden></div>
+        <p id="comparisonNote" class="hint" hidden></p>
+      </section>
+      <section class="download-panel"><div><h2>準備好，開始鉤織。</h2><p id="physicalInfo">下載含色號、格線與用色統計的織圖。</p></div><div class="download-actions"><select id="exportFormat" aria-label="下載格式"><option value="png">PNG 織圖</option><option value="svg">SVG 向量織圖</option><option value="csv">CSV 色號表</option><option value="json">JSON 織圖資料</option><option value="physical">PNG 成品比例圖</option></select><button id="downloadButton" class="primary" disabled>下載織圖 <span aria-hidden="true">↓</span></button></div></section>
+      <p class="footnote">織圖以左上角為起點。總針數與色號是圖案資料；起針、往返方向與針法請依作品調整。</p>
+    </div>
+  </div>
+</main>
+<footer><span>一格一針</span><span>讓一點一滴的喜歡，有形狀。</span><span>Python · OpenCV · Pillow</span></footer>
+<dialog id="yarnPickerDialog" class="yarn-picker-dialog" aria-labelledby="yarnPickerHeading" aria-describedby="yarnPickerHint">
+  <div class="dialog-heading"><div><h2 id="yarnPickerHeading">替換線色</h2><p id="yarnPickerHint"></p></div><button class="quiet" id="closeYarnPicker" aria-label="關閉線色選擇">✕</button></div>
+  <div class="yarn-picker-current">目前顏色 <span id="yarnPickerCurrent" aria-hidden="true"></span><code id="yarnPickerCurrentHex"></code></div>
+  <p class="yarn-empty" id="yarnPickerEmpty" hidden>還沒有保存的線色。先到「新增／管理我的線色」加入顏色，再回來替換。</p>
+  <div id="yarnPickerChoices" class="yarn-picker-choices" aria-label="我的線色選項"></div>
+  <div class="dialog-actions"><button class="quiet" id="managePickerYarns">新增／管理我的線色</button><button class="primary" id="cancelYarnPicker">取消</button></div>
+</dialog>
+<dialog id="yarnDialog" class="yarn-dialog">
+  <div class="dialog-heading"><div><h2>我有的線色</h2><p>新增手邊的顏色，勾選這次可用的線材。程式會從中挑色，再重新生成織圖。</p></div><button class="quiet" id="closeYarns" aria-label="關閉我的線色">✕</button></div>
+  <form id="addYarnForm" class="yarn-add-form" novalidate>
+    <label>顏色<input id="newYarnColor" type="color" value="#345c49" aria-label="新增線色選色器"></label>
+    <label>HEX 色碼<input id="newYarnHex" type="text" value="#345c49" maxlength="7" spellcheck="false" autocomplete="off" placeholder="#345c49"></label>
+    <label>名稱／線材色號（選填）<input id="newYarnName" type="text" maxlength="40" placeholder="例如：墨綠、棉線 08" autocomplete="off"></label>
+    <button type="submit" class="primary" id="addYarn">＋ 新增線色</button>
+  </form>
+  <p id="yarnError" class="yarn-error" role="alert" hidden></p>
+  <p class="hint" id="yarnCount"></p>
+  <div id="yarnList" class="yarn-list"></div>
+  <p class="hint">至少勾選 2 個不同顏色，最多保存 64 色。每張織圖最多使用 24 色；不必用完所有線色。顏色與名稱自動儲存在這個瀏覽器，清除網站資料會一併移除。</p>
+  <p class="hint">螢幕顏色與實際線材可能有差異，可依實物調整色票。</p>
+  <div class="dialog-actions"><button class="quiet" id="doneYarns">完成管理</button><button class="primary" id="applyYarns">用勾選線色生成織圖</button></div>
+</dialog>
+<dialog id="backgroundDialog" class="background-dialog">
+  <div class="dialog-heading"><div><h2>告訴程式，哪些要留下來</h2><p>在左側原圖上標記。綠色保留、紅色移除；GrabCut 會依標記重新估計周圍區域。邊界連通方法只直接修正筆刷範圍。</p></div><button class="quiet" id="closeBackground" aria-label="關閉去背修正">✕</button></div>
+  <div class="background-toolbar">
+    <label><input type="radio" name="backgroundBrush" value="keep" checked> 保留（綠）</label><label><input type="radio" name="backgroundBrush" value="remove"> 移除（紅）</label>
+    <label for="backgroundBrushSize">筆刷寬度 <output id="backgroundBrushSizeValue">5%</output></label><input id="backgroundBrushSize" type="range" min="1" max="20" value="5" aria-label="去背筆刷寬度">
+    <button class="quiet small" id="undoBackground">復原一筆</button><button class="quiet small" id="clearBackground">清除全部標記</button>
+  </div>
+  <div class="background-editor-grid">
+    <figure><figcaption>原圖 · 點擊或拖曳標記</figcaption><canvas id="backgroundCanvas" aria-label="在原圖上畫出要保留或移除的區域"></canvas></figure>
+    <figure><figcaption>透明去背預覽（裁切前）</figcaption><img id="backgroundResult" class="transparent-preview" alt="去背修正預覽"></figure>
+  </div>
+  <p class="hint" id="backgroundEditorStatus" role="status" aria-live="polite"></p>
+  <div class="dialog-actions"><button class="quiet" id="previewBackground">預覽修正</button><button class="primary" id="applyBackground">套用並生成織圖</button></div>
+</dialog>
+<dialog id="outlineDialog" class="outline-dialog">
+  <div class="dialog-heading"><div><h2>找出適合這張照片的簡化方法</h2><p>先確認整張照片的主要物件與結構，再看紋理是否減少。線條少，不一定比較準確。</p></div><button class="quiet" id="closeOutline" aria-label="關閉輪廓比較">✕</button></div>
+  <div class="outline-toolbar"><label for="outlineCompareView">比較階段</label><select id="outlineCompareView"><option value="simplified_image">① 簡化照片</option><option value="processed_image" selected>② 黑白線稿</option><option value="pixel_image">③ 針目織圖</option></select><span id="outlineProgress" role="status" aria-live="polite"></span></div>
+  <p class="hint" id="outlineComparisonSettings"></p>
+  <details class="outline-reference"><summary>展開原圖對照（裁切前）</summary><img id="outlineReference" alt="原始照片，供確認各物件與背景結構"></details>
+  <div id="outlineComparisons" class="outline-comparisons"></div>
+  <p class="hint">各方法使用相同裁切、針數、密度與設定值；「紋理簡化」數值代表各方法自身的強度。原有方法保留原流程；新方法先在較高解析度簡化，再取輪廓與整理線寬。這裡比較的是整體效果。縮圖統一使用方格座標。</p>
+</dialog>
+<dialog id="cropDialog">
+  <div class="dialog-heading"><div><h2>選擇想織下來的範圍</h2><p>在圖片上拖曳框選，或輸入百分比。選取範圍仍會依針目比例排列。</p></div><button class="quiet" id="closeCrop" aria-label="關閉裁切視窗">✕</button></div>
+  <canvas id="cropCanvas" aria-label="拖曳以選取裁切範圍"></canvas>
+  <div class="crop-fields"><label>左側 %<input type="number" id="cropX" min="0" max="99" value="0"></label><label>上側 %<input type="number" id="cropY" min="0" max="99" value="0"></label><label>寬度 %<input type="number" id="cropW" min="1" max="100" value="100"></label><label>高度 %<input type="number" id="cropH" min="1" max="100" value="100"></label></div>
+  <div class="dialog-actions"><button class="quiet" id="cropFull">選取全圖</button><button class="primary" id="applyCrop">套用裁切範圍</button></div>
+</dialog>
+<dialog id="helpDialog"><div class="dialog-heading"><h2>從圖片到織圖</h2><button class="quiet" id="closeHelp" aria-label="關閉說明">✕</button></div>
+  <div class="help-note"><strong>已有線材想直接配圖？</strong> 在左側「03 顏色數量」開啟「新增／管理我的線色」，加入並勾選至少兩色，點「用勾選線色生成織圖」。再設定最多使用幾色，程式會只從勾選的線色挑選與重新配色。比較功能也會遵守這組線色。</div>
+  <ol class="help-list"><li><strong>選圖與針數</strong><p>預設 40 × 40。寬高可各自調整為 4–200；完整保留模式會留白，填滿模式會裁切。</p></li><li><strong>先整理細節，再選色</strong><p>照片先用「色塊簡化」，逐步增加紋理簡化與小色塊門檻。高對比保護適合眼睛等特徵；雜點太多時可以關閉。輪廓模式固定兩色，可調靈敏度與粗細。</p></li><li><strong>配上手邊的線色</strong><p>自動選色使用感知色差配色。點擊色票可替換整塊顏色，也能切換成依指定線色重新配色。不使用抖色，減少零散的換色格。</p></li><li><strong>校正實際成品比例</strong><p>例如橫向 20 針 = 10 cm、縱向 20 排 = 15 cm，每針寬高比就是 2:3。系統會重新取樣；方格預覽看起來可能拉長，成品比例預覽才是預期外觀。</p></li><li><strong>比較與下載</strong><p>比較功能使用自動選色，固定其餘設定。下載含色號、格線與圖例的 PNG／SVG，或 CSV／JSON 資料。色數代表可用色盤大小；純色圖等情況不一定會用完所有顏色。</p></li></ol>
+  <div class="help-note">這是傳統影像處理工具，會保留顏色與邊界特徵，但不理解物件。複雜背景、人臉和很細的線條仍可能需要裁切、增加針數或調整簡化參數。透明圖片依背景色填底；動圖使用第一幀。</div>
+</dialog>
+</body></html>
