@@ -44,7 +44,7 @@ Open [the local app](http://127.0.0.1:8765) to try the built-in fox. Stop it wit
 | 問題 | 做法 | 相關程式 |
 | --- | --- | --- |
 | 試織的針目不一定是正方形 | 先用實測寬高比決定裁切或留白，再分配顏色。輸出成品預覽時，每針至少保留一個像素。 | [engine.py](crochet/engine.py) · [export.py](crochet/export.py) |
-| 縮圖後的細節容易變成孤立色點 | 依色數簡化紋理，在 CIELAB 空間選色，統計四連通、最多兩針的小色塊。 | [colors.py](crochet/colors.py) |
+| 縮圖後的細節容易變成孤立色點 | 依色數簡化紋理，在 CIELAB 空間選色，統計四連通、最多兩針的小色塊。 | [colors.py](crochet/colors.py) · [統計方式](crochet/engine.py#L369-L385) |
 | 手邊只有有限的線色 | 從勾選的線色中逐一選取能降低整體色差的顏色，再嘗試逐色替換。 | [yarn.py](crochet/yarn.py) |
 | 輪廓和紋理難以區分 | 可比較四種方法，檢查低對比輪廓和細線是否被濾除。 | [輪廓說明](docs/outline-methods.md) · [outlines.py](crochet/outlines.py) |
 | 快速拖曳滑桿可能讓舊結果覆蓋新圖 | 合併連續輸入、取消過期請求，只有目前版本可以更新畫面。 | [app.js](static/app.js) |
